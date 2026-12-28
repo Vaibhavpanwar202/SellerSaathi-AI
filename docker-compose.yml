@@ -1,0 +1,37 @@
+﻿services:
+  sellersaathi-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sellersaathi-ai
+    ports:
+      - "3002:3000"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://sellersaathi_user:${POSTGRES_PASSWORD}@sellersaathi-db:5432/sellersaathi_db?schema=public"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in root .env}"
+    depends_on:
+      sellersaathi-db:
+        condition: service_healthy
+
+  sellersaathi-db:
+    image: postgres:16-alpine
+    container_name: sellersaathi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sellersaathi_user
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in root .env}"
+      POSTGRES_DB: sellersaathi_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - sellersaathi_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sellersaathi_user -d sellersaathi_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sellersaathi_postgres_data:
